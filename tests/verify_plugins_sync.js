@@ -374,6 +374,13 @@ async function runTests() {
     global.fetch = originalFetch;
   }
 
+  // [Test 6] MovyITA: discoverMovyConfig risolve live racz.to -> api.*
+  console.log("\n[Test 6] MovyITA: discoverMovyConfig fallback live su racz.to...");
+  const discCfg = await movyita.discoverMovyConfig();
+  assert(discCfg && discCfg.site && discCfg.site.includes("racz.to"), `Atteso site racz.to, ottenuto: ${JSON.stringify(discCfg)}`);
+  assert(discCfg.api && discCfg.api.startsWith("https://api."), `Atteso api HTTPS, ottenuto: ${JSON.stringify(discCfg)}`);
+  console.log("-> PASS: discoverMovyConfig risolve", discCfg.site, "->", discCfg.api);
+
   console.log("\n=== TUTTI I TEST AUTOMATICI SUPERATI CON SUCCESSO ===");
 }
 
