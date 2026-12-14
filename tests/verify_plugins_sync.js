@@ -167,7 +167,7 @@ async function runTests() {
   try {
     global.fetch = async (url, options = {}) => {
       const u = String(url);
-      recordedCalls.push({ url: u, method: (options && options.method) || "GET", body: options && options.body });
+      recordedCalls.push({ url: u, method: (options && options.method) || "GET", headers: options && options.headers, body: options && options.body });
 
       // TMDB mock (Lupin + non-Lupin Breaking Bad)
       if (u.startsWith("https://api.themoviedb.org/3/find/tt2531336")) {
@@ -306,6 +306,9 @@ async function runTests() {
           movyVixCalls.some(c => c.url.includes(`/api/tv/96677/${tc.vixS}/${tc.vixE}`)),
           `movyita(${inputId}, ${tc.s}, ${tc.e}) atteso /api/tv/96677/${tc.vixS}/${tc.vixE}, ottenuto ${movyVixCalls.map(c => c.url).join(", ")}`
         );
+        const movySeedCall = recordedCalls.find(c => c.url.includes("api.wecollege.net/seed"));
+        assert(movySeedCall && movySeedCall.headers && movySeedCall.headers["Accept-Language"], "movyita deve inviare header Accept-Language verso api.wecollege.net");
+        assert.strictEqual(movySeedCall.headers["Origin"], "https://www.racz.to", "movyita deve inviare Origin pulito senza path /it");
         const movyToastCall = recordedCalls.find(c => c.url.includes("/dual/offset/status"));
         assert(movyToastCall && movyToastCall.url.includes(`season=${tc.s}&episode=${tc.e}`),
           `movyita ToastFlix deve mantenere season=${tc.s}&episode=${tc.e}: ${movyToastCall && movyToastCall.url}`);

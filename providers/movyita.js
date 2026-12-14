@@ -64,7 +64,7 @@ function sortPrefix(qualityKey, syncLevel) {
   return ZW_PREFIX[r] + ZW_PREFIX[s];
 }
 
-var movyCfg = { site: MOVY_SITES[0], api: MOVY_API };
+var movyCfg = { site: "https://www.racz.to", api: MOVY_API };
 
 function __async(gen) {
   return new Promise(function (resolve, reject) {
@@ -335,7 +335,15 @@ function qualityKey(q) {
 }
 
 function movyHeaders(site) {
-  return { "User-Agent": MOVY_UA, "Accept": "*/*", "Origin": site, "Referer": site + "/" };
+  var m = String(site || "https://www.racz.to").match(/^https?:\/\/[^\/]+/i);
+  var origin = m ? m[0] : "https://www.racz.to";
+  return {
+    "User-Agent": MOVY_UA,
+    "Accept": "*/*",
+    "Accept-Language": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
+    "Origin": origin,
+    "Referer": origin + "/"
+  };
 }
 
 // The Movy API lists links even when the file is gone (403), so each playlist is checked before use.
