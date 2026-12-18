@@ -1,6 +1,6 @@
 {
   "name": "PriSynx",
-  "version": "1.5.16",
+  "version": "1.5.17",
   "description": "Suite di streaming per Nuvio con sorgenti italiane/internazionali, sync audio e multi-qualità",
   "author": "PriSynx",
   "scrapers": [
@@ -233,7 +233,7 @@
       "id": "prisynx-altadefinizione",
       "name": "🏰 Altadefinizione",
       "description": "Film e Serie TV da Altadefinizione (CDN diretta MP4 720p/1080p, audio italiano)",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "author": "PriSynx",
       "resources": [
         "stream"

@@ -4,7 +4,7 @@
 
 var DOMAINS_URL = 'https://raw.githubusercontent.com/realbestia1/domains/refs/heads/main/domains.json';
 var DEFAULT_BASE = 'https://altastreaming.duckdns.org';
-var OWN_COOKIE = 'sid=63eb86ff548cc0d81c89eb328993d91a3e776a7f2ea9d0d65d2d975462bd01d3';
+var OWN_COOKIE = 'sid=792f037704b97c9a9eeec018c164add1cefb56aacbd4c96e1b505ca3e5219a9f';
 var TMDB_KEY_FALLBACK = '68e094699525b18a70bab2f86b1fa706';
 var UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
 var MAX_STREAMS = 2;
