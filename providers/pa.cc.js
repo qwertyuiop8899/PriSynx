@@ -3,6 +3,7 @@
 // Written without async/await (generators via __async) for seamless execution on Hermes and QuickJS runtimes.
 
 var BASE_URL = "https://www." + "pa" + "rtite" + ".cc";
+var AUTOSYNC_PACC_BASE = "https://autosync.stremio-italia.eu/pacc";
 var TMDB_KEY = (typeof TMDB_API_KEY !== "undefined" && TMDB_API_KEY) ? TMDB_API_KEY : "68e094699525b18a70bab2f86b1fa706";
 var TMDB_BASE = "https://api.themoviedb.org/3";
 var MAPPING_BASE = (typeof ANIME_MAPPING_API !== "undefined" && ANIME_MAPPING_API) ? ANIME_MAPPING_API : "https://animemapping.realbestia.com";
@@ -180,6 +181,18 @@ function extractPccPlaylistUrls(html) {
     }
   }
   return urls;
+}
+
+function buildAutoSyncPccUrl(parsed) {
+  if (!parsed || !parsed.kind || !parsed.id) return "";
+  var srv = parsed.server || 1;
+  if (parsed.kind === "movie") {
+    return AUTOSYNC_PACC_BASE + "/s" + srv + "/movie/" + parsed.id.toLowerCase() + "/playlist.m3u8";
+  }
+  if (parsed.kind === "serial" && parsed.season != null && parsed.episode != null) {
+    return AUTOSYNC_PACC_BASE + "/s" + srv + "/serial/" + parsed.id.toLowerCase() + "/" + parsed.season + "/" + parsed.episode + "/playlist.m3u8";
+  }
+  return "";
 }
 
 function getSignedPccPlaylist(parsed) {
@@ -497,19 +510,15 @@ function _rawGetStreams(rawId, type, season, episode) {
 
     if (isTv) {
       var preferredParsed = preferredPlaylistUrls.map(parsePccPlaylistUrl).filter(Boolean);
-      var signedList = yield Promise.all(preferredParsed.map(function (parsed) {
-        return /\/hls\/p\//i.test(parsed.url) ? Promise.resolve(parsed) : getSignedPccPlaylist(parsed);
-      }));
-      signedList.filter(Boolean).forEach(function (signed) {
-        addPlaylistCandidate(signed.url, signed.server);
+      preferredParsed.forEach(function (parsed) {
+        var autoUrl = buildAutoSyncPccUrl(parsed);
+        if (autoUrl) addPlaylistCandidate(autoUrl, parsed.server);
       });
     } else {
       var moviePlaylists = yield getSiteMoviePlaylists(finalImdbId);
-      var signedMovie = yield Promise.all(moviePlaylists.map(function (parsed) {
-        return /\/hls\/p\//i.test(parsed.url) ? Promise.resolve(parsed) : getSignedPccPlaylist(parsed);
-      }));
-      signedMovie.filter(Boolean).forEach(function (signed) {
-        addPlaylistCandidate(signed.url, signed.server);
+      moviePlaylists.forEach(function (parsed) {
+        var autoUrl = buildAutoSyncPccUrl(parsed);
+        if (autoUrl) addPlaylistCandidate(autoUrl, parsed.server);
       });
     }
 
@@ -521,10 +530,9 @@ function _rawGetStreams(rawId, type, season, episode) {
         try {
           var res = yield fetchWithTimeout(candidate.url, {
             headers: {
-              "Referer": BASE_URL + "/",
               "User-Agent": DEFAULT_UA
             }
-          }, 6000);
+          }, 8000);
           if (!res.ok) return null;
           var text = yield res.text();
 
@@ -563,18 +571,10 @@ function _rawGetStreams(rawId, type, season, episode) {
             url: candidate.url,
             provider: "pa.cc",
             headers: {
-              "Referer": BASE_URL + "/"
+              "User-Agent": DEFAULT_UA
             },
             behaviorHints: {
-              notWebReady: true,
-              proxyHeaders: {
-                request: {
-                  "Referer": BASE_URL + "/"
-                }
-              },
-              headers: {
-                "Referer": BASE_URL + "/"
-              }
+              notWebReady: true
             },
             subtitles: tracks.subTracks.map(function (s) {
               return { url: s.url, name: s.name, language: s.lang };
