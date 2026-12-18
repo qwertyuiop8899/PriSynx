@@ -254,6 +254,9 @@ async function runTests() {
       if (u === "https://api.wing.st/servers") {
         return makeMockResponse({ servers: [{ name: "Alpha", status: "ok", "4k": false }] });
       }
+      if (u.startsWith("https://autosync.stremio-italia.eu/cinejoy/resolve?")) {
+        return makeMockResponse({ status: 200, result: { data: { stream: [{ playlist: "https://cinejoy.example/master.m3u8" }] } } });
+      }
       if (u.startsWith("https://enc-dec.app/api/enc-cinejoy")) {
         return makeMockResponse({ status: 200, result: { data: "AAAA", state: "st" } });
       }

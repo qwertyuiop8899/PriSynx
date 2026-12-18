@@ -16,6 +16,7 @@ var VIDFAST_SITES = [
 ];
 var CINEJOY_API = "https://api.wing.st";
 var CINEJOY_ORIGIN = "https://cinejoy.pk";
+var CINEJOY_FAST_RESOLVE_URL = "https://autosync.stremio-italia.eu/cinejoy/resolve";
 // NuvioTV runs fetches one at a time and stops plugins at 60 s: no new source requests after this.
 var SOURCES_BUDGET_MS = 25000;
 
@@ -432,12 +433,26 @@ function getCinejoyEncodes(ctx, keep) {
           params.season = ctx.season;
           params.episode = ctx.episode;
         }
-        var sealed = yield encdec("enc-cinejoy?url=" + encodeURIComponent(CINEJOY_API + "/?" + query(params)));
-        var answer = yield postBytes(CINEJOY_API + "/g", {
-          "User-Agent": UA, "Accept": "*/*", "Origin": CINEJOY_ORIGIN, "Referer": CINEJOY_ORIGIN + "/",
-          "Content-Type": "text/plain;charset=UTF-8"
-        }, base64ToBytes(sealed.data), 12000);
-        var opened = yield encdec("dec-cinejoy", { text: bytesToBase64Url(answer), state: sealed.state });
+        var opened = null;
+        try {
+          var fastParams = { server: server.name, tmdb: ctx.id, type: ctx.isTv ? "series" : "movie" };
+          if (ctx.isTv) {
+            fastParams.season = ctx.season;
+            fastParams.episode = ctx.episode;
+          }
+          var fastResp = yield getJson(CINEJOY_FAST_RESOLVE_URL + "?" + query(fastParams), { "Accept": "application/json" }, 4000);
+          if (fastResp && fastResp.status === 200 && fastResp.result) opened = fastResp.result;
+        } catch (fastErr) {
+          console.warn("[DualSync] Cinejoy fast resolve failed, fallback enc-dec: " + fastErr.message);
+        }
+        if (!opened) {
+          var sealed = yield encdec("enc-cinejoy?url=" + encodeURIComponent(CINEJOY_API + "/?" + query(params)));
+          var answer = yield postBytes(CINEJOY_API + "/g", {
+            "User-Agent": UA, "Accept": "*/*", "Origin": CINEJOY_ORIGIN, "Referer": CINEJOY_ORIGIN + "/",
+            "Content-Type": "text/plain;charset=UTF-8"
+          }, base64ToBytes(sealed.data), 12000);
+          opened = yield encdec("dec-cinejoy", { text: bytesToBase64Url(answer), state: sealed.state });
+        }
         var streams = ((opened && opened.data && opened.data.stream) || []).filter(function (s) { return s && s.playlist; });
         for (var j = 0; j < streams.length; j++) {
           var enc = yield resolveEncode({ site: "Cinejoy", server: server.name, url: streams[j].playlist, headers: headers });

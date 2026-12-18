@@ -1,6 +1,6 @@
 {
   "name": "PriSynx",
-  "version": "1.5.17",
+  "version": "1.5.18",
   "description": "Suite di streaming per Nuvio con sorgenti italiane/internazionali, sync audio e multi-qualità",
   "author": "PriSynx",
   "scrapers": [
@@ -8,7 +8,7 @@
       "id": "prisynx-dualsync",
       "name": "⚡ DualSync",
       "description": "Video 4K/FHD (Cinejoy, Vidfast) + audio ITA con auto-delay ToastFlix/AutoSync",
-      "version": "1.4.6",
+      "version": "1.4.7",
       "author": "PriSynx",
       "resources": [
         "stream"
