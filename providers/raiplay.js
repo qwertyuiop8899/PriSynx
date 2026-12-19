@@ -42,7 +42,7 @@ function parseJson(t) { try { return JSON.parse(t); } catch (e) { return null; }
 function norm(s) {
   var t = String(s || '').toLowerCase();
   try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { }
-  return t.replace(/'/g, '').replace(/&/g, ' e ').replace(/[^a-z0-9]+/g, ' ').trim();
+  return t.replace(/['\u2018\u2019\u201B\u02BC`]/g, '').replace(/&/g, ' e ').replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
 function bestVariant(text) {

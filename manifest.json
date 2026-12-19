@@ -1,6 +1,6 @@
 {
   "name": "PriSynx",
-  "version": "1.5.20",
+  "version": "1.5.21",
   "description": "Suite di streaming per Nuvio con sorgenti italiane/internazionali, sync audio e multi-qualità",
   "author": "PriSynx",
   "scrapers": [
@@ -341,7 +341,7 @@
       "id": "prisynx-raiplay",
       "name": "🏛️ RaiPlay",
       "description": "RaiPlay HLS fino a 1080p in italiano, film e fiction senza DRM",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "author": "PriSynx",
       "resources": [
         "stream"
