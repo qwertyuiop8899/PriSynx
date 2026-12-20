@@ -1,6 +1,6 @@
 {
   "name": "PriSynx",
-  "version": "1.5.21",
+  "version": "1.5.22",
   "description": "Suite di streaming per Nuvio con sorgenti italiane/internazionali, sync audio e multi-qualità",
   "author": "PriSynx",
   "scrapers": [
@@ -63,6 +63,118 @@
       ],
       "limited": false,
       "supportsExternalPlayer": false
+    },
+    {
+      "id": "prisynx-vixsrc",
+      "name": "💎 VixSrc",
+      "description": "Film e Serie TV da VixSrc in HD/FHD con audio e sottotitoli italiani",
+      "version": "1.2.3",
+      "author": "PriSynx",
+      "resources": [
+        "stream"
+      ],
+      "idPrefixes": [
+        "tmdb:",
+        "tt"
+      ],
+      "supportedTypes": [
+        "movie",
+        "series",
+        "tv"
+      ],
+      "filename": "providers/vixsrc.js",
+      "enabled": true,
+      "contentLanguage": [
+        "it"
+      ],
+      "formats": [
+        "m3u8"
+      ]
+    },
+    {
+      "id": "prisynx-pacc",
+      "name": "🌐 PaCC",
+      "description": "Film e Serie TV da PaCC in HLS multi-server con rinnovo token 302 via AutoSync (zero traffico video)",
+      "version": "1.2.1",
+      "author": "PriSynx",
+      "resources": [
+        "stream"
+      ],
+      "idPrefixes": [
+        "tmdb:",
+        "tt",
+        "kitsu:",
+        "mal:",
+        "anilist:",
+        "anidb:"
+      ],
+      "supportedTypes": [
+        "movie",
+        "series",
+        "tv"
+      ],
+      "filename": "providers/pa.cc.js",
+      "enabled": true,
+      "contentLanguage": [
+        "it"
+      ],
+      "formats": [
+        "m3u8"
+      ]
+    },
+    {
+      "id": "prisynx-raiplay",
+      "name": "🏛️ RaiPlay",
+      "description": "RaiPlay HLS fino a 1080p in italiano, film e fiction senza DRM",
+      "version": "1.2.2",
+      "author": "PriSynx",
+      "resources": [
+        "stream"
+      ],
+      "idPrefixes": [
+        "tmdb:",
+        "tt"
+      ],
+      "supportedTypes": [
+        "movie",
+        "series",
+        "tv"
+      ],
+      "filename": "providers/raiplay.js",
+      "enabled": true,
+      "contentLanguage": [
+        "it"
+      ],
+      "formats": [
+        "m3u8"
+      ]
+    },
+    {
+      "id": "prisynx-altadefinizione",
+      "name": "🏰 Altadefinizione",
+      "description": "Film e Serie TV da Altadefinizione (CDN diretta MP4 720p/1080p, audio italiano)",
+      "version": "1.1.2",
+      "author": "PriSynx",
+      "resources": [
+        "stream"
+      ],
+      "idPrefixes": [
+        "tmdb:",
+        "tt"
+      ],
+      "supportedTypes": [
+        "movie",
+        "series",
+        "tv"
+      ],
+      "filename": "providers/altadefinizione.js",
+      "enabled": true,
+      "contentLanguage": [
+        "it"
+      ],
+      "formats": [
+        "mp4"
+      ]
     },
     {
       "id": "prisynx-cb01",
@@ -172,91 +284,6 @@
       "version": "1.0.7"
     },
     {
-      "id": "prisynx-vixsrc",
-      "name": "💎 VixSrc",
-      "description": "Film e Serie TV da VixSrc in HD/FHD con audio e sottotitoli italiani",
-      "version": "1.2.3",
-      "author": "PriSynx",
-      "resources": [
-        "stream"
-      ],
-      "idPrefixes": [
-        "tmdb:",
-        "tt"
-      ],
-      "supportedTypes": [
-        "movie",
-        "series",
-        "tv"
-      ],
-      "filename": "providers/vixsrc.js",
-      "enabled": true,
-      "contentLanguage": [
-        "it"
-      ],
-      "formats": [
-        "m3u8"
-      ]
-    },
-    {
-      "id": "prisynx-pacc",
-      "name": "🌐 PaCC",
-      "description": "Film e Serie TV da PaCC in HLS multi-server con rinnovo token 302 via AutoSync (zero traffico video)",
-      "version": "1.2.0",
-      "author": "PriSynx",
-      "resources": [
-        "stream"
-      ],
-      "idPrefixes": [
-        "tmdb:",
-        "tt",
-        "kitsu:",
-        "mal:",
-        "anilist:",
-        "anidb:"
-      ],
-      "supportedTypes": [
-        "movie",
-        "series",
-        "tv"
-      ],
-      "filename": "providers/pa.cc.js",
-      "enabled": true,
-      "contentLanguage": [
-        "it"
-      ],
-      "formats": [
-        "m3u8"
-      ]
-    },
-    {
-      "id": "prisynx-altadefinizione",
-      "name": "🏰 Altadefinizione",
-      "description": "Film e Serie TV da Altadefinizione (CDN diretta MP4 720p/1080p, audio italiano)",
-      "version": "1.1.2",
-      "author": "PriSynx",
-      "resources": [
-        "stream"
-      ],
-      "idPrefixes": [
-        "tmdb:",
-        "tt"
-      ],
-      "supportedTypes": [
-        "movie",
-        "series",
-        "tv"
-      ],
-      "filename": "providers/altadefinizione.js",
-      "enabled": true,
-      "contentLanguage": [
-        "it"
-      ],
-      "formats": [
-        "mp4"
-      ]
-    },
-    {
       "id": "prisynx-guardoserie",
       "name": "🎞️ Guardoserie",
       "description": "Serie TV da Guardoserie (Uqload, Loadm in HLS/MP4)",
@@ -281,6 +308,32 @@
       "formats": [
         "m3u8",
         "mp4"
+      ]
+    },
+    {
+      "id": "prisynx-realtime",
+      "name": "🍰 Real Time",
+      "description": "Real Time, NOVE, DMAX e Food Network (Discovery Italia) HLS 1080p in italiano, puntate online ufficiali",
+      "version": "1.2.1",
+      "author": "PriSynx",
+      "resources": [
+        "stream"
+      ],
+      "idPrefixes": [
+        "tmdb:",
+        "tt"
+      ],
+      "supportedTypes": [
+        "series",
+        "tv"
+      ],
+      "filename": "providers/realtime.js",
+      "enabled": true,
+      "contentLanguage": [
+        "it"
+      ],
+      "formats": [
+        "m3u8"
       ]
     },
     {
@@ -312,53 +365,33 @@
       ]
     },
     {
-      "id": "prisynx-realtime",
-      "name": "🍰 Real Time",
-      "description": "Real Time, NOVE, DMAX e Food Network (Discovery Italia) HLS 1080p in italiano, puntate online ufficiali",
-      "version": "1.2.1",
+      "id": "prisynx-animeunity",
+      "name": "🏮 AnimeUnity",
+      "description": "Anime in streaming ITA e SUB-ITA da AnimeUnity in HLS (VixCloud)",
+      "version": "1.1.5",
       "author": "PriSynx",
       "resources": [
         "stream"
       ],
       "idPrefixes": [
-        "tmdb:",
-        "tt"
-      ],
-      "supportedTypes": [
-        "series",
-        "tv"
-      ],
-      "filename": "providers/realtime.js",
-      "enabled": true,
-      "contentLanguage": [
-        "it"
-      ],
-      "formats": [
-        "m3u8"
-      ]
-    },
-    {
-      "id": "prisynx-raiplay",
-      "name": "🏛️ RaiPlay",
-      "description": "RaiPlay HLS fino a 1080p in italiano, film e fiction senza DRM",
-      "version": "1.2.2",
-      "author": "PriSynx",
-      "resources": [
-        "stream"
-      ],
-      "idPrefixes": [
+        "kitsu:",
+        "mal:",
+        "anilist:",
+        "anidb:",
         "tmdb:",
         "tt"
       ],
       "supportedTypes": [
         "movie",
         "series",
-        "tv"
+        "tv",
+        "anime"
       ],
-      "filename": "providers/raiplay.js",
+      "filename": "providers/animeunity.js",
       "enabled": true,
       "contentLanguage": [
-        "it"
+        "it",
+        "ja"
       ],
       "formats": [
         "m3u8"
@@ -427,39 +460,6 @@
       "formats": [
         "m3u8",
         "mp4"
-      ]
-    },
-    {
-      "id": "prisynx-animeunity",
-      "name": "🏮 AnimeUnity",
-      "description": "Anime in streaming ITA e SUB-ITA da AnimeUnity in HLS (VixCloud)",
-      "version": "1.1.5",
-      "author": "PriSynx",
-      "resources": [
-        "stream"
-      ],
-      "idPrefixes": [
-        "kitsu:",
-        "mal:",
-        "anilist:",
-        "anidb:",
-        "tmdb:",
-        "tt"
-      ],
-      "supportedTypes": [
-        "movie",
-        "series",
-        "tv",
-        "anime"
-      ],
-      "filename": "providers/animeunity.js",
-      "enabled": true,
-      "contentLanguage": [
-        "it",
-        "ja"
-      ],
-      "formats": [
-        "m3u8"
       ]
     }
   ]

@@ -14,7 +14,8 @@ var CACHE_TTL_MS = 5 * 60 * 1000;
 var ZW_PREFIX = ["\u200B", "\u200C", "\u200D", "\u2060", "\u2061", "\u2062", "\u2063", "\u2064"];
 
 function sortPrefix(qualityKey) {
-  var qNum = Number(String(qualityKey || "").replace(/[^0-9]/g, "")) || 0;
+  var qStr = String(qualityKey || "").toUpperCase();
+  var qNum = /4K|UHD/.test(qStr) ? 2160 : (/FHD/.test(qStr) ? 1080 : (/\bHD\b/.test(qStr) ? 720 : (Number(qStr.replace(/[^0-9]/g, "")) || 0)));
   var r = 3;
   if (qNum >= 2160) r = 0;
   else if (qNum >= 1080) r = 1;
