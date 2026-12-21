@@ -694,6 +694,11 @@ function absoluteUrl(loc, base) {
 // uprotem (msei) -> 302 straight to the player page.
 var MS_PLAYER = /^https?:\/\/(?:www\.)?maxstream\.video\/(?!uprot)[A-Za-z0-9]+\/[A-Za-z0-9]+\/?$/i;
 
+function _isMaxstreamDemo(html) {
+  var s = String(html || '');
+  return /eh4zhfx737al/i.test(s) || /cookie\(\s*['"]file_id['"]\s*,\s*['"]7['"]/i.test(s);
+}
+
 var _cachedMaxstreamPrefix = null;
 var _cachedPrefixTime = 0;
 
@@ -794,7 +799,7 @@ function maxstreamPlayerUrl(uprotsUrl, ua) {
         return _safeFetch(cand, { headers: { 'User-Agent': activeUa, 'Referer': 'https://maxstream.video/' } })
           .then(function (r) { return r && r.ok ? r.text() : ''; })
           .then(function (t) {
-            if (/eval\(function\(p,a,c,k|\.m3u8/i.test(t || '')) {
+            if (!_isMaxstreamDemo(t) && /eval\(function\(p,a,c,k|\.m3u8/i.test(t || '')) {
               _rememberPrefix(list[i]);
               return cand;
             }
@@ -844,6 +849,7 @@ function _maxstreamM3u8Raw(playerUrl, ua) {
     .then(function (r) { return r.text(); })
     .then(function (html) {
       var text = html || '';
+      if (_isMaxstreamDemo(text)) return null;
       var packed = text.match(/eval\(function\(p,a,c,k,e,d\)[\s\S]*?\}\([\s\S]*?\.split\(['"]\|['"]\)[\s\S]*?\)\s*\)/g) || [];
       packed.forEach(function (p) {
         var unpacked = unpackPackedJs(p);
