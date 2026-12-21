@@ -891,15 +891,26 @@ function uprotKey(link) {
 // reads try every worker in the same order.
 function cachedPlayer(key) {
   if (!key) return Promise.resolve(null);
-  function read(i) {
-    if (i >= UC_URLS.length) return Promise.resolve(null);
-    return _safeFetch(unmask(UC_URLS[i]) + '/player?k=' + encodeURIComponent(key), { headers: { 'x-worker-auth': unmask(UC_KEY) } })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { return d && /^https:\/\/maxstream\.video\/[A-Za-z0-9]+\/[A-Za-z0-9]+$/.test(d.player || '') ? d.player : null; })
-      .catch(function () { return null; })
-      .then(function (player) { return player || read(i + 1); });
-  }
-  return read(0);
+  return getMaxstreamPrefixes().then(function (list) {
+    var live = list[0];
+    var fallback = null;
+    function read(i) {
+      if (i >= UC_URLS.length) return Promise.resolve(fallback);
+      return _safeFetch(unmask(UC_URLS[i]) + '/player?k=' + encodeURIComponent(key), { headers: { 'x-worker-auth': unmask(UC_KEY) } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { return d && /^https:\/\/maxstream\.video\/[A-Za-z0-9]+\/[A-Za-z0-9]+$/.test(d.player || '') ? d.player : null; })
+        .catch(function () { return null; })
+        .then(function (player) {
+          if (player) {
+            var pm = String(player).match(/^https:\/\/maxstream\.video\/([A-Za-z0-9]+)\//i);
+            if (!live || (pm && pm[1] === live)) return player;
+            if (!fallback) fallback = player;
+          }
+          return read(i + 1);
+        });
+    }
+    return read(0);
+  });
 }
 
 function storePlayer(key, player) {
