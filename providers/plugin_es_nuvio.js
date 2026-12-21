@@ -2021,7 +2021,7 @@ var _cachedMaxstreamPrefix = null;
 var _cachedPrefixTime = 0;
 
 // Prefix order: last live one seen, shared service, then known prefixes (newest first).
-var MAXSTREAM_PREFIXES = ['emi7m2j4', 'emiyiuc5', 'emiatgfr', 'emisghyy'];
+var MAXSTREAM_PREFIXES = ['emieb14r', 'emi7m2j4', 'emiyiuc5', 'emiatgfr', 'emisghyy'];
 
 function _rememberPrefix(p) {
   if (p && /^[A-Za-z0-9]{4,16}$/.test(p) && p !== 'uprots' && p !== 'uprot') {
