@@ -948,10 +948,8 @@ function processUprotUrl(link, quality, ua) {
             var fresh = 'https://maxstream.video/' + live + '/' + m[2];
             return maxstreamM3u8(fresh, activeUa).then(function (m3u8b) {
               if (m3u8b) { storePlayer(key, fresh); return m3u8b; }
-              // Same VID behind the captcha: a deleted file must not burn a vision call.
-              return _safeFetch(fresh, { headers: { 'User-Agent': activeUa, 'Referer': 'https://maxstream.video/' } })
-                .then(function (r) { return r.text(); })
-                .then(function (t) { return /not longer available|has been deleted/i.test(t || '') ? 'DEAD' : null; });
+              // Cached VID may have been replaced behind the same uprot link: fall through to solve().
+              return null;
             });
           });
         })
