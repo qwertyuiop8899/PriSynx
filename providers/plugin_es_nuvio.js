@@ -1586,7 +1586,7 @@ function esFetch(url, cb) {
 }
 
 var ES_DOMAINS_URL = "https://raw.githubusercontent.com/qwertyuiop8899/streamvix/main/config/domains.json";
-var ES_FALLBACK_DOMAIN = "https://eurostreamings.live";
+var ES_FALLBACK_DOMAIN = "https://eurostreamings.digital";
 var _cachedEsDomain = null;
 
 function _normalizeEsDomain(value) {
@@ -1745,16 +1745,27 @@ function tryTagLookup(domain, title, cb) {
 }
 
 function searchSeries(domain, title, seasonNum, cb) {
+  function finish(pageUrl) {
+    if (pageUrl) return cb(pageUrl);
+    if (domain !== ES_FALLBACK_DOMAIN) {
+      return searchSeries(ES_FALLBACK_DOMAIN, title, seasonNum, function (fbUrl) {
+        if (fbUrl) _cachedEsDomain = ES_FALLBACK_DOMAIN;
+        cb(fbUrl);
+      });
+    }
+    cb(null);
+  }
+
   // FAST-PATH 1: Ricerca tassonomia WordPress TAG (/tag/{slug}/) indicizzata in ~0.2s
   tryTagLookup(domain, title, function (tagPageUrl) {
     if (tagPageUrl) {
-      return cb(tagPageUrl);
+      return finish(tagPageUrl);
     }
 
     // FALLBACK 2: Ricerca WordPress standard /?s=
     var query = title;
     esFetch(domain + '/?s=' + encodeURIComponent(query), function (err, html) {
-      if (err || !html) return cb(null);
+      if (err || !html || /Just a moment|error code:\s*1005/i.test(html)) return finish(null);
 
       var entryPattern = /<li[^>]+id=["']post-(\d+)["'][^>]*class=["'][^"]*post[^"]*["'][^>]*>[\s\S]*?<h\d[^>]*>[\s\S]*?<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>[\s\S]*?<\/h\d>[\s\S]*?<\/li>/gi;
       var match;
@@ -1789,7 +1800,7 @@ function searchSeries(domain, title, seasonNum, cb) {
 
       candidates.sort(function (a, b) { return b.score - a.score; });
       var best = (candidates.length > 0 && candidates[0].score >= 50) ? candidates[0].href : null;
-      cb(best);
+      finish(best);
     });
   });
 }

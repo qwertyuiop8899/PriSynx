@@ -3,7 +3,7 @@
 // Non supportati: mload.cam (solo MP4 cifrato a blocchi), guardabestvid (PoW troppo pesante in QuickJS), vixsrc (gia' coperto da altri provider).
 
 var DOMAINS_URL = 'https://raw.githubusercontent.com/qwertyuiop8899/streamvix/main/config/domains.json';
-var DEFAULT_DOMAIN = 'guardoseries.cfd';
+var DEFAULT_DOMAIN = 'guardoseries.autos';
 var TMDB_KEY_FALLBACK = '68e094699525b18a70bab2f86b1fa706';
 var UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
 var LOADM_KEY = 'kiemtienmua911ca';
@@ -343,14 +343,32 @@ function extractLoadm(playerUrl, domain) {
     var parts = playerUrl.split('#');
     if (parts.length < 2 || !parts[1]) return null;
     var base = parts[0].replace(/\/?$/, '/');
-    var api = base + 'api/v1/video?id=' + encodeURIComponent(parts[1].trim()) + '&w=2560&h=1440&r=' + encodeURIComponent(domain);
+    var id = parts[1].trim();
+    var playerHost = (base.match(/^https?:\/\/([^/]+)/i) || [])[1] || 'loadm.cam';
+    var headers = { 'User-Agent': UA, 'Referer': base };
+
+    // Nuova API Loadm (/api/public/resolve?file1=...&host=...)
+    var res = yield req(base + 'api/public/resolve?file1=' + encodeURIComponent(id) + '&host=' + encodeURIComponent(playerHost), {
+      headers: { 'User-Agent': UA, 'Referer': base, 'X-Forwarded-Host': playerHost }
+    });
+    if (res.ok) {
+      try {
+        var rj = JSON.parse(res.text);
+        if (rj && typeof rj.url === 'string' && /^https?:\/\//.test(rj.url)) {
+          var rchk = yield checkMaster(rj.url, headers);
+          if (rchk) return { url: rj.url, headers: headers, quality: rchk.quality, variant: rchk.variant, hls: true, player: 'Loadm' };
+        }
+      } catch (e) { }
+    }
+
+    // Legacy AES-128-CBC fallback
+    var api = base + 'api/v1/video?id=' + encodeURIComponent(id) + '&w=2560&h=1440&r=' + encodeURIComponent(domain);
     var r = yield req(api, { headers: { 'User-Agent': UA, 'Referer': base, 'X-Requested-With': 'XMLHttpRequest' } });
     if (!r.ok) { log('loadm API HTTP ' + r.status + ' (video rimosso?)'); return null; }
     var txt = aesCbcDecryptHex(r.text.trim(), LOADM_KEY, LOADM_IV);
     if (!txt) return null;
     var data;
     try { data = JSON.parse(txt.slice(0, txt.lastIndexOf('}') + 1)); } catch (e) { return null; }
-    var headers = { 'User-Agent': UA, 'Referer': base };
     var candidates = [data.source, data.cfNative].filter(function (u) { return typeof u === 'string' && /^https?:\/\//.test(u); });
     for (var i = 0; i < candidates.length; i++) {
       var chk = yield checkMaster(candidates[i], headers);

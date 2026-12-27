@@ -1,6 +1,6 @@
 {
   "name": "PriSynx",
-  "version": "1.5.27",
+  "version": "1.5.28",
   "description": "Suite di streaming per Nuvio con sorgenti italiane/internazionali, sync audio e multi-qualità",
   "author": "PriSynx",
   "scrapers": [
@@ -208,7 +208,7 @@
       "id": "prisynx-eurostreaming",
       "name": "🍿 Eurostreaming",
       "description": "Serie TV da Eurostreaming (MaxStream, MixDrop, Turbovid, DeltaBit)",
-      "version": "1.2.11",
+      "version": "1.2.12",
       "author": "PriSynx",
       "resources": [
         "stream"
@@ -287,7 +287,7 @@
       "id": "prisynx-guardoserie",
       "name": "🎞️ Guardoserie",
       "description": "Serie TV da Guardoserie (Uqload, Loadm in HLS/MP4)",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "PriSynx",
       "resources": [
         "stream"
