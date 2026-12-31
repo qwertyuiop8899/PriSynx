@@ -1,6 +1,6 @@
 /* Eurostreaming (es) provider - Nuvio plugin
  * Only TV series. Extracts mixdrop, turbovid, deltabit streams
- * with clicka.cc captcha OCR resolution (pure JS, zero dependencies),
+ * with clicka.cc/safego captcha resolution (numeric OCR or shape board, pure JS, zero dependencies),
  * plus MaxStream behind the Uprot image captcha (vision worker).
  */
 
@@ -691,9 +691,147 @@ function _ocrSolve(imageB64) {
 }
 
 // =========================================================================
+// SAFEGO SHAPE BOARD ("Clicca sul riquadro con triangolo giallo")
+// =========================================================================
+// A 320x160 PNG with one flat-colored shape per tile; the answer is the click position
+// (tile_x/tile_y, board pixels). Identical decoy tiles exist and only one is accepted,
+// so the caller retries: a wrong pick returns a fresh board in the same session.
+var _BOARD_COLORS = [
+  ['rosso', 220, 68, 82], ['verde', 34, 197, 94], ['blu', 59, 130, 246], ['giallo', 245, 158, 11],
+  ['arancione', 249, 115, 22], ['viola', 168, 85, 247], ['rosa', 236, 72, 153], ['azzurro', 6, 182, 212]
+];
+var _BOARD_SHAPES = [
+  ['quadrat', 'quadrato'], ['cerchi', 'cerchio'], ['circol', 'cerchio'], ['triangol', 'triangolo'],
+  ['romb', 'rombo'], ['rettangol', 'rettangolo']
+];
+
+function _hasBoard(text) {
+  return /<input[^>]+\bname=["']?tile_x\b/i.test(text) && /data:image\/png;base64,/i.test(text);
+}
+
+function _boardPrompt(text) {
+  var m = text.match(/Clicca\s+sul\s+riquadro[^<]*/i);
+  return m ? _decodeEntities(m[0]) : null;
+}
+
+function _parseBoardPrompt(prompt) {
+  var words = String(prompt).toLowerCase().split(/[^a-zàèéìòù]+/);
+  var shape = null, color = null;
+  for (var i = 0; i < words.length; i++) {
+    var w = words[i];
+    if (!w) continue;
+    if (!shape) {
+      for (var j = 0; j < _BOARD_SHAPES.length; j++) {
+        if (w.indexOf(_BOARD_SHAPES[j][0]) === 0) { shape = _BOARD_SHAPES[j][1]; break; }
+      }
+    }
+    if (!color) {
+      for (var k = 0; k < _BOARD_COLORS.length; k++) {
+        var name = _BOARD_COLORS[k][0];
+        if (w === name || (name.length > 3 && w.indexOf(name.slice(0, -1)) === 0)) { color = name; break; }
+      }
+    }
+  }
+  return { shape: shape, color: color };
+}
+
+function _findBoardShapes(decoded) {
+  var w = decoded.width, h = decoded.height, bpp = decoded.bpp, n = w * h;
+  var label = new Int8Array(n);
+  for (var y = 0; y < h; y++) {
+    var row = decoded.pixels[y];
+    for (var x = 0; x < w; x++) {
+      var o = x * bpp, r = row[o], g = row[o + 1], b = row[o + 2];
+      var best = -1, bestD = 45 * 45;
+      for (var c = 0; c < _BOARD_COLORS.length; c++) {
+        var pc = _BOARD_COLORS[c];
+        var d = (r - pc[1]) * (r - pc[1]) + (g - pc[2]) * (g - pc[2]) + (b - pc[3]) * (b - pc[3]);
+        if (d < bestD) { bestD = d; best = c; }
+      }
+      label[y * w + x] = best;
+    }
+  }
+  var comp = new Int32Array(n).fill(-1);
+  var stack = new Int32Array(n);
+  var minArea = Math.max(60, Math.floor(n / 200));
+  var out = [];
+  var nextId = 0;
+  for (var start = 0; start < n; start++) {
+    if (label[start] < 0 || comp[start] >= 0) continue;
+    var id = nextId++, col = label[start], sp = 0, area = 0;
+    var x0 = w, y0 = h, x1 = -1, y1 = -1;
+    stack[sp++] = start;
+    comp[start] = id;
+    while (sp > 0) {
+      var p = stack[--sp];
+      area++;
+      var px = p % w, py = (p - px) / w;
+      if (px < x0) x0 = px;
+      if (px > x1) x1 = px;
+      if (py < y0) y0 = py;
+      if (py > y1) y1 = py;
+      if (px > 0 && comp[p - 1] < 0 && label[p - 1] === col) { comp[p - 1] = id; stack[sp++] = p - 1; }
+      if (px < w - 1 && comp[p + 1] < 0 && label[p + 1] === col) { comp[p + 1] = id; stack[sp++] = p + 1; }
+      if (py > 0 && comp[p - w] < 0 && label[p - w] === col) { comp[p - w] = id; stack[sp++] = p - w; }
+      if (py < h - 1 && comp[p + w] < 0 && label[p + w] === col) { comp[p + w] = id; stack[sp++] = p + w; }
+    }
+    if (area < minArea) continue;
+    var bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    var rowWidth = function (frac) {
+      var ry = y0 + Math.floor((bh - 1) * frac), cnt = 0;
+      for (var rx = x0; rx <= x1; rx++) if (comp[ry * w + rx] === id) cnt++;
+      return cnt;
+    };
+    var fill = area / (bw * bh);
+    var asym = Math.abs(rowWidth(0.25) - rowWidth(0.75)) / bw;
+    var shape = fill >= 0.9 ? (Math.max(bw, bh) / Math.min(bw, bh) > 1.3 ? 'rettangolo' : 'quadrato')
+      : asym >= 0.25 ? 'triangolo'
+      : fill >= 0.66 ? 'cerchio'
+      : 'rombo';
+    out.push({ color: _BOARD_COLORS[col][0], shape: shape, cx: Math.floor((x0 + x1) / 2), cy: Math.floor((y0 + y1) / 2) });
+  }
+  return out;
+}
+
+// Returns {x, y} in board pixels, or null when nothing matches the prompt.
+function _solveBoard(imageSrc, prompt) {
+  var want = _parseBoardPrompt(prompt || '');
+  if (!want.shape && !want.color) return null;
+  var shapes = _findBoardShapes(_pngDecode(imageSrc));
+  var matches = shapes.filter(function (s) {
+    return (!want.color || s.color === want.color) && (!want.shape || s.shape === want.shape);
+  });
+  if (!matches.length) return null;
+  var pick = matches[Math.floor(Math.random() * matches.length)];
+  return { x: pick.cx, y: pick.cy };
+}
+
+function _boardFormData(text, pos) {
+  var data = _formDataFromInputs(text, '');
+  data.tile_x = String(pos.x);
+  data.tile_y = String(pos.y);
+  return data;
+}
+
+function _solveBoardPage(text, currentUrl, jar, attempt) {
+  attempt = attempt || 0;
+  if (!_hasBoard(text) || _findProceedToVideoUrl(text)) return Promise.resolve({ text: text, url: currentUrl });
+  if (attempt >= 5) throw new Error('safego board not solved after 5 tries');
+  var imageSrc = text.match(/data:image\/png;base64,[A-Za-z0-9+\/=]+/i);
+  var pos = imageSrc ? _solveBoard(imageSrc[0], _boardPrompt(text)) : null;
+  // No match (unknown shape/color): a random tile still gets a fresh board.
+  if (!pos) pos = { x: 40 + 80 * Math.floor(Math.random() * 4), y: 80 };
+  var action = _findCaptchaFormAction(text, currentUrl);
+  return _clickaPost(action, _boardFormData(text, pos), currentUrl, jar).then(function (res) {
+    return _solveBoardPage(res.text, res.url || action, jar, attempt + 1);
+  });
+}
+
+// =========================================================================
 // CAPTCHA PAGE DETECTION & EXTRACTION
 // =========================================================================
 function _hasCaptcha(text) {
+  if (_hasBoard(text)) return true;
   var hasImg = /data:image\/(?:png|jpe?g);base64,/i.test(text);
   if (!hasImg) return false;
   if (/maxstream\.video\/uprots/i.test(text)) return false;
@@ -871,6 +1009,7 @@ function unpackPackedJs(packed) {
 // Throws instead of rejecting: see the quickjs-kt note in resolveClickacc.
 function _solveCaptchaPage(text, currentUrl, jar) {
   if (!_hasCaptcha(text)) return Promise.resolve({ text: text, url: currentUrl });
+  if (_hasBoard(text)) return _solveBoardPage(text, currentUrl, jar, 0);
   var imageSrc = _captchaImageSrc(text);
   if (!imageSrc) throw new Error('captcha image not found');
   // Extract base64 data from data URI

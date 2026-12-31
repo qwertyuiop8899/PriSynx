@@ -128,7 +128,7 @@ function resolveActiveDomain(cb) {
         activeDomain = match[1];
       } else {
         // Fallback to active mirror if redirect header is masked by native bridge
-        activeDomain = 'cb01one.stream';
+        activeDomain = 'cb01one.world';
       }
       isResolvingDomain = false;
       var q = resolveQueue;
@@ -136,7 +136,7 @@ function resolveActiveDomain(cb) {
       q.forEach(function (c) { c(activeDomain); });
     })
     .catch(function () {
-      activeDomain = 'cb01one.stream';
+      activeDomain = 'cb01one.world';
       isResolvingDomain = false;
       var q = resolveQueue;
       resolveQueue = [];
@@ -266,7 +266,77 @@ function searchCB01(title, year, mediaType, season, episode, cb) {
       });
     });
   };
-  trySearch(0);
+  // Cloudflare challenges /?s= : resolve the post through WordPress' slug redirect first.
+  slugLookupCB01(searchTitles.slice(0, 2), year, isSeries, function (pageUrl) {
+    if (pageUrl) return cb(pageUrl);
+    trySearch(0);
+  });
+}
+
+// WordPress-style slug: accents, apostrophes and '&' dropped ("L'ora legale" -> "lora-legale").
+function wpSlug(title) {
+  return String(title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/['\u2018\u2019`"]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+// Same slug with '&' as "e" ("Fast & Furious" -> "fast-e-furious").
+function wpSlugAmp(title) {
+  return wpSlug(String(title || '').replace(/&/g, ' e '));
+}
+
+// The post the slug redirected to must be the same title (and year, for movies).
+function slugMatchesCB01(url, slug, year, isSeries, redirected) {
+  var path = String(url || '').replace(/^https?:\/\/[^\/]+\/?/i, '').replace(/\/+$/, '');
+  if (!path || path.indexOf('?') >= 0) return false;
+  var last = path.split('/').pop();
+  if (isSeries) {
+    // Series slugs often carry the Italian title too: "game-of-thrones-il-trono-di-spade".
+    return path.indexOf('serietv/') === 0 && (last === slug || (redirected && last.indexOf(slug + '-') === 0));
+  }
+  if (path.indexOf('/') >= 0) return false;
+  var m = last.match(/^(.+?)((?:-(?:hd|sd|4k|3d|uhd|ita|sub-ita))*)(?:-((?:19|20)\d\d))?$/);
+  if (!m || m[1] !== slug) return false;
+  return !year || !m[3] || Math.abs(Number(m[3]) - year) <= 1;
+}
+
+// GET /<slug>/ and let WordPress redirect to the closest post ("inception" -> "inception-hd-2010").
+function slugLookupCB01(titles, yearText, isSeries, cb) {
+  var ym = String(yearText || '').match(/(?:19|20)\d\d/);
+  var year = ym ? Number(ym[0]) : null;
+  var base = 'https://' + activeDomain + '/' + (isSeries ? 'serietv/' : '');
+  var variants = [];
+  titles.forEach(function (t) {
+    [t, String(t || '').replace(/\s*[-:\u2013]?\s*la serie(?:\s+tv)?\s*$/i, '')].forEach(function (v) {
+      [wpSlug(v), wpSlugAmp(v)].forEach(function (slug) {
+        if (slug && variants.indexOf(slug) < 0) variants.push(slug);
+      });
+    });
+  });
+  var tries = [];
+  variants.forEach(function (slug) {
+    if (!isSeries && year) {
+      tries.push({ slug: slug, path: slug + '-hd-' + year });
+      tries.push({ slug: slug, path: slug + '-' + year });
+    }
+    tries.push({ slug: slug, path: slug });
+  });
+  var next = function (i) {
+    if (i >= tries.length) return cb(null);
+    var url = base + tries[i].path + '/';
+    _safeFetch(url, { headers: { 'User-Agent': USER_AGENT, 'Accept': 'text/html', 'Referer': base } })
+      .then(function (res) {
+        if (!res || !res.ok) return next(i + 1);
+        var finalUrl = res.url || url;
+        return res.text().then(function (html) {
+          if (/<title>\s*Just a moment/i.test(html)) return next(i + 1);
+          var redirected = finalUrl.replace(/\/+$/, '') !== url.replace(/\/+$/, '');
+          if (slugMatchesCB01(finalUrl, tries[i].slug, year, isSeries, redirected)) return cb(finalUrl);
+          next(i + 1);
+        });
+      })
+      .catch(function () { next(i + 1); });
+  };
+  next(0);
 }
 
 // Title words without tags, entities, accents, the "(year)", quality/language labels and a "– 2×05" progress suffix.
